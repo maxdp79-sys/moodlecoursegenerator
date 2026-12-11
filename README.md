@@ -99,16 +99,6 @@ Example: `Dialoghi Modulo {modulo}` produces `Dialoghi Modulo 1`, `Dialoghi Modu
 5. Configure defaults at **Site Administration > Plugins > Local plugins > Course Generator** (repository path, default category, default course format, and optional LLM provider/endpoint/model/API key for `✨ AI` module title generation).
 6. Access the tool at **Site Administration > Courses > Course Generator** (`/local/coursegenerator/index.php`) — restricted to administrators/managers with `local/coursegenerator:manage`.
 
-### CLI Cleanup Utility (`cli/cleanup_lezione_pdf.php`)
-
-To safely locate and optionally delete legacy/unused `lezione.pdf` files from the repository after verifying no Moodle course references them in `mdl_files_reference` or `mdl_files`:
-
-```bash
-# Dry-run scan (default, deletes nothing)
-php local/coursegenerator/cli/cleanup_lezione_pdf.php --verbose
-
-# Delete unreferenced files (skips any file with active Moodle DB references)
-php local/coursegenerator/cli/cleanup_lezione_pdf.php --delete --force
 ```
 
 ---
