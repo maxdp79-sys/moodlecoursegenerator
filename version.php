@@ -18,14 +18,14 @@
  * Version details for local_coursegenerator.
  *
  * @package    local_coursegenerator
- * @copyright  2026 Massimo
+ * @copyright  2026 maxdp79-sys
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_coursegenerator';
-$plugin->version   = 2026120610;
-$plugin->requires  = 2022112800;
+$plugin->version   = 2026121001;
+$plugin->requires  = 2025100600; // Moodle 5.1+ (tested on Moodle 5.3 with PHP 8.4).
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '0.1.0';
+$plugin->release   = '0.2.0';

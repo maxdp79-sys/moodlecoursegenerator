@@ -18,17 +18,29 @@
  * Italian language strings for local_coursegenerator.
  *
  * @package    local_coursegenerator
- * @copyright  2026 Massimo
+ * @copyright  2026 maxdp79-sys
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['pluginname'] = 'Generatore Corsi';
-$string['coursegenerator:manage'] = 'Generare e gestire corsi da repository';
-$string['repository_path'] = 'Percorso repository';
-$string['repository_path_desc'] = 'Percorso assoluto su disco della cartella del repository Moodle (es. /var/moodledata/repository/amcr)';
-$string['coursecategory'] = 'Categoria corso predefinita';
-$string['coursecategory_desc'] = 'Categoria predefinita per i corsi generati';
-$string['generate_course'] = 'Genera corso';
-$string['not_admin'] = 'Accesso riservato agli amministratori.';
+$string['pluginname'] = 'Course Generator';
+$string['coursegenerator:manage'] = 'Gestione corsi da repository';
+$string['repository_path'] = 'Repository';
+$string['repository_path_desc'] = 'Percorso completo del repository Moodle (es. /var/moodledata/repository/amcr)';
+$string['coursecategory'] = 'Categoria predefinita';
+$string['coursecategory_desc'] = 'Categoria per i nuovi corsi';
+$string['defaultformat'] = 'Formato corso predefinito';
+$string['defaultformat_desc'] = 'Formato corso predefinito per i nuovi corsi. Nota: il plugin è stato testato solo con Sezioni personalizzabili (topics) e Focus Journey (focusjourney).';
+$string['generate_course'] = 'Crea corso';
+$string['not_admin'] = 'Funzione riservata agli amministratori.';
+$string['llm_heading'] = 'Generazione Automatica Titoli Modulo (LLM / AI)';
+$string['llm_heading_desc'] = 'Impostazioni opzionali per generare i titoli dei moduli con un LLM a partire dalle prime righe delle dispense PDF. La generazione automatica locale funziona invece senza alcuna chiave API.';
+$string['llm_provider'] = 'Provider LLM';
+$string['llm_provider_desc'] = 'Scegli come generare i titoli tramite AI: Automatico (usa la chiave del plugin se configurata, altrimenti il sottosistema AI di Moodle), Moodle core_ai, OpenAI/compatibile, Google Gemini o Anthropic.';
+$string['llm_endpoint'] = 'Endpoint API LLM (opzionale)';
+$string['llm_endpoint_desc'] = 'Lascia vuoto per usare l\'endpoint predefinito del provider, oppure inserisci un URL personalizzato (es. Ollama http://localhost:11434/v1/chat/completions, Groq, OpenRouter).';
+$string['llm_model'] = 'Modello LLM (opzionale)';
+$string['llm_model_desc'] = 'Nome del modello (es. gpt-4o-mini, gemini-2.5-flash, claude-haiku-4-5, llama3.1). Lascia vuoto per il modello predefinito.';
+$string['llm_apikey'] = 'API Key LLM';
+$string['llm_apikey_desc'] = 'Chiave API del provider selezionato (salvata nella configurazione Moodle; non necessaria con Moodle core_ai o endpoint locali senza autenticazione).';

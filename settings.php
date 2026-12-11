@@ -18,7 +18,7 @@
  * Admin settings and navigation links for local_coursegenerator.
  *
  * @package    local_coursegenerator
- * @copyright  2026 Massimo
+ * @copyright  2026 maxdp79-sys
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -59,6 +59,72 @@ if ($hassiteconfig) {
                 $categories
             ));
         }
+
+        $installedformats = core_component::get_plugin_list('format');
+        $formatoptions = [];
+        foreach (array_keys($installedformats) as $fmt) {
+            $label = get_string_manager()->string_exists('pluginname', 'format_' . $fmt)
+                ? get_string('pluginname', 'format_' . $fmt)
+                : $fmt;
+            if (in_array($fmt, ['topics', 'focusjourney'], true)) {
+                $label .= ' (tested)';
+            }
+            $formatoptions[$fmt] = $label . ' [' . $fmt . ']';
+        }
+        if (!empty($formatoptions)) {
+            $defaultfmt = isset($formatoptions['topics']) ? 'topics' : array_key_first($formatoptions);
+            $settings->add(new admin_setting_configselect(
+                'local_coursegenerator/defaultformat',
+                get_string('defaultformat', 'local_coursegenerator'),
+                get_string('defaultformat_desc', 'local_coursegenerator'),
+                $defaultfmt,
+                $formatoptions
+            ));
+        }
+
+        $settings->add(new admin_setting_heading(
+            'local_coursegenerator/llm_heading',
+            get_string('llm_heading', 'local_coursegenerator'),
+            get_string('llm_heading_desc', 'local_coursegenerator')
+        ));
+
+        $provideroptions = [
+            'auto' => 'Automatico (Plugin API o Moodle core_ai)',
+            'core_ai' => 'Moodle AI subsystem (core_ai)',
+            'openai' => 'OpenAI / Endpoint compatibile (OpenAI, Ollama, Groq, OpenRouter)',
+            'gemini' => 'Google Gemini API',
+            'anthropic' => 'Anthropic Claude API',
+        ];
+        $settings->add(new admin_setting_configselect(
+            'local_coursegenerator/llm_provider',
+            get_string('llm_provider', 'local_coursegenerator'),
+            get_string('llm_provider_desc', 'local_coursegenerator'),
+            'auto',
+            $provideroptions
+        ));
+
+        $settings->add(new admin_setting_configtext(
+            'local_coursegenerator/llm_endpoint',
+            get_string('llm_endpoint', 'local_coursegenerator'),
+            get_string('llm_endpoint_desc', 'local_coursegenerator'),
+            '',
+            PARAM_RAW_TRIMMED
+        ));
+
+        $settings->add(new admin_setting_configtext(
+            'local_coursegenerator/llm_model',
+            get_string('llm_model', 'local_coursegenerator'),
+            get_string('llm_model_desc', 'local_coursegenerator'),
+            '',
+            PARAM_RAW_TRIMMED
+        ));
+
+        $settings->add(new admin_setting_configpasswordunmask(
+            'local_coursegenerator/llm_apikey',
+            get_string('llm_apikey', 'local_coursegenerator'),
+            get_string('llm_apikey_desc', 'local_coursegenerator'),
+            ''
+        ));
     }
 
     $ADMIN->add('localplugins', $settings);

@@ -18,7 +18,7 @@
  * Upgrade steps for local_coursegenerator.
  *
  * @package    local_coursegenerator
- * @copyright  2026 Massimo
+ * @copyright  2026 maxdp79-sys
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -65,6 +65,21 @@ function xmldb_local_coursegenerator_upgrade($oldversion) {
         }
 
         upgrade_plugin_savepoint(true, 2026120601, 'local', 'coursegenerator');
+    }
+
+    if ($oldversion < 2026121001) {
+        $table = new xmldb_table('local_coursegenerator_jobs');
+        $field = new xmldb_field('actionmode', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'create', 'userid');
+
+        if ($dbman->table_exists($table) && !$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        if (!get_config('local_coursegenerator', 'defaultformat')) {
+            set_config('defaultformat', 'topics', 'local_coursegenerator');
+        }
+
+        upgrade_plugin_savepoint(true, 2026121001, 'local', 'coursegenerator');
     }
 
     return true;

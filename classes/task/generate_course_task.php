@@ -15,10 +15,10 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Ad-hoc background task for generating a course from a planned folder tree.
+ * Ad-hoc background task for creating or updating a Moodle course from a planned folder tree.
  *
  * @package    local_coursegenerator
- * @copyright  2026 Massimo
+ * @copyright  2026 maxdp79-sys
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -51,7 +51,6 @@ class generate_course_task extends \core\task\adhoc_task {
             return;
         }
 
-        // Ensure $USER is a valid user (needed for draft file area context).
         $userid = (int)($data->userid ?? $job->userid ?? 0);
         if (empty($USER->id) || (int)$USER->id !== $userid) {
             $user = $userid > 0 ? $DB->get_record('user', ['id' => $userid, 'deleted' => 0]) : null;
@@ -63,10 +62,13 @@ class generate_course_task extends \core\task\adhoc_task {
             }
         }
 
+        $actionmode = (string)($data->actionmode ?? $job->actionmode ?? 'create');
+        $startmsg = ($actionmode === 'update') ? 'Avvio aggiornamento corso esistente...' : 'Avvio creazione corso...';
+
         $DB->update_record('local_coursegenerator_jobs', (object)[
             'id' => $jobid,
             'status' => 'running',
-            'progress_message' => 'Avvio creazione corso...',
+            'progress_message' => $startmsg,
             'timemodified' => time(),
         ]);
 
@@ -95,18 +97,29 @@ class generate_course_task extends \core\task\adhoc_task {
             }
         };
 
-        $res = \local_coursegenerator_manager::create_course_from_plan(
-            (string)$data->coursename,
-            (string)($data->shortname ?? ''),
-            (int)($data->categoryid ?? 0),
-            (string)($data->courseformat ?? 'focusjourney'),
-            $subjectsplan,
-            (string)$data->repopath,
-            $progresscb
-        );
+        if ($actionmode === 'update') {
+            $targetcourseid = (int)($data->targetcourseid ?? $job->courseid ?? 0);
+            $res = \local_coursegenerator_manager::update_course_from_plan(
+                $targetcourseid,
+                $subjectsplan,
+                (string)$data->repopath,
+                $progresscb
+            );
+        } else {
+            $res = \local_coursegenerator_manager::create_course_from_plan(
+                (string)$data->coursename,
+                (string)($data->shortname ?? ''),
+                (int)($data->categoryid ?? 0),
+                (string)($data->courseformat ?? 'topics'),
+                $subjectsplan,
+                (string)$data->repopath,
+                $progresscb
+            );
+        }
 
         if (!empty($res['success'])) {
-            $msg = "Completato: {$res['modules_created']} moduli, {$res['files_processed']} attività.";
+            $verb = ($actionmode === 'update') ? 'Aggiornamento completato' : 'Completato';
+            $msg = "{$verb}: {$res['modules_created']} moduli aggiunti, {$res['files_processed']} attività inserite.";
             if (!empty($res['messages'])) {
                 $msg .= ' Avvisi: ' . implode(' | ', $res['messages']);
             }
@@ -124,7 +137,7 @@ class generate_course_task extends \core\task\adhoc_task {
                 'id' => $jobid,
                 'courseid' => !empty($res['courseid']) ? (int)$res['courseid'] : null,
                 'status' => 'failed',
-                'progress_message' => 'Creazione fallita',
+                'progress_message' => ($actionmode === 'update') ? 'Aggiornamento fallito' : 'Creazione fallita',
                 'error_message' => $err,
                 'timemodified' => time(),
             ]);
