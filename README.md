@@ -1,6 +1,6 @@
 # Moodle Course Generator (`local_coursegenerator`)
 
-**Version:** `0.2.0` (Beta) · **License:** GNU GPL v3.0 or later · **Component:** `local_coursegenerator`
+**Version:** `0.3.0` (Beta) · **License:** GNU GPL v3.0 or later · **Component:** `local_coursegenerator`
 
 A Moodle local plugin that automates creating and updating courses directly from a server filesystem repository. Administrators can either follow a fast **Standard** folder structure or use **Discovery (Custom)** mode to scan arbitrary directory trees, map homogeneous file groups to active Moodle modules, fine-tune individual items manually, and execute course generation asynchronously in the background.
 
@@ -30,10 +30,10 @@ A Moodle local plugin that automates creating and updating courses directly from
    * Automatically detects installed and visible Moodle modules (`label`, `resource`, `page`, `folder`, `h5pactivity`, `pdfannotator`, `scorm`, `imscp`) and suggests appropriate defaults per file type.
 4. **Create New Courses or Update Existing Courses:**
    * **Create New Course:** Select name, optional shortname, category, and course format (automatically configuring 1 section per page where supported by the format).
-   * **Update Existing Course:** Pick an existing course, inspect its current sections and subsections (`mod_subsection`), and append new subjects (sections), new modules (subsections), or individual activities (e.g., extra dialogue videos) inside existing sections/modules without deleting or altering existing content.
+   * **Update Existing Course:** Pick an existing course, launch Moodle's course backup page (`Effettua backup del corso`) in a new tab before applying edits, inspect its current sections and subsections (`mod_subsection`), and append new subjects (sections), new modules (subsections), or individual activities (e.g., extra dialogue videos) inside existing sections/modules without deleting or altering existing content.
 5. **Automatic Module Title Generation (Local & AI):**
    * **Local heuristic (`⚡ Auto` / `⚡ Titoli auto`):** Reads headings directly from `dispensa` PDFs (pure-PHP stream + CMap decoder, falling back to `.vtt` subtitles and subfolder names) with zero external API calls.
-   * **LLM / AI (`✨ AI` / `✨ Titoli AI`):** Sends subfolder topics and first-line excerpts from module handouts/subtitles to either Moodle's configured `core_ai` text provider or an external OpenAI-compatible / Google Gemini / Anthropic API configured in plugin settings.
+   * **LLM / AI (`✨ AI` / `✨ Titoli AI`):** Disabled by default (`None`) so it never consumes tokens from Moodle's default AI provider unintentionally. When explicitly enabled in plugin settings, sends subfolder topics and first-line excerpts from module handouts/subtitles to either Moodle's `core_ai` text provider or an external OpenAI-compatible / Google Gemini / Anthropic API.
 6. **MoodleData Scan Cache & Partial Draft Saving:**
    * Folder scans are cached under `$CFG->dataroot/local_coursegenerator/cache/` with directory modification-time freshness checks (plus a *Force rescan* option).
    * Work-in-progress configurations can be saved to `$CFG->dataroot/local_coursegenerator/drafts/` and restored later with automatic verification of repository folder changes.
@@ -98,8 +98,6 @@ Example: `Dialoghi Modulo {modulo}` produces `Dialoghi Modulo 1`, `Dialoghi Modu
 4. Ensure Moodle **cron** runs regularly so background course generation tasks execute promptly.
 5. Configure defaults at **Site Administration > Plugins > Local plugins > Course Generator** (repository path, default category, default course format, and optional LLM provider/endpoint/model/API key for `✨ AI` module title generation).
 6. Access the tool at **Site Administration > Courses > Course Generator** (`/local/coursegenerator/index.php`) — restricted to administrators/managers with `local/coursegenerator:manage`.
-
-```
 
 ---
 

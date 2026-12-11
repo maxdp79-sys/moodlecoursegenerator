@@ -1694,6 +1694,7 @@ class local_coursegenerator_manager {
                 'shortname' => $course->shortname,
                 'format' => $course->format,
                 'courseurl' => (new moodle_url('/course/view.php', ['id' => (int)$course->id]))->out(false),
+                'backupurl' => (new moodle_url('/backup/backup.php', ['id' => (int)$course->id]))->out(false),
             ],
             'sections' => $sectionsout,
             'existing_refs' => $existingrefs,
@@ -2629,10 +2630,21 @@ class local_coursegenerator_manager {
     }
 
     /**
-     * Return true if LLM title generation has at least one configured backend (plugin key/endpoint or Moodle core_ai).
+     * Return true if an LLM provider is explicitly enabled in plugin settings (not empty or 'none').
+     */
+    public static function is_llm_enabled(): bool {
+        $provider = trim((string)get_config('local_coursegenerator', 'llm_provider'));
+        return $provider !== '' && $provider !== 'none';
+    }
+
+    /**
+     * Return true if LLM title generation is enabled and has at least one configured backend.
      */
     public static function is_llm_configured(): bool {
-        $provider = (string)get_config('local_coursegenerator', 'llm_provider');
+        if (!self::is_llm_enabled()) {
+            return false;
+        }
+        $provider = trim((string)get_config('local_coursegenerator', 'llm_provider'));
         $apikey = trim((string)get_config('local_coursegenerator', 'llm_apikey'));
         $endpoint = trim((string)get_config('local_coursegenerator', 'llm_endpoint'));
         if ($provider === 'core_ai') {
@@ -2641,7 +2653,7 @@ class local_coursegenerator_manager {
         if ($apikey !== '' || ($endpoint !== '' && $provider === 'openai')) {
             return true;
         }
-        if ($provider === '' || $provider === 'auto') {
+        if ($provider === 'auto') {
             return self::has_core_ai_text_provider();
         }
         return false;
@@ -3449,6 +3461,14 @@ class local_coursegenerator_manager {
         if ($modnum === '') {
             $modnum = self::extract_module_number($modtitle);
         }
+        if (!self::is_llm_enabled()) {
+            return [
+                'ok' => false,
+                'disabled' => true,
+                'not_configured' => true,
+                'error' => 'Generazione titoli tramite LLM disabilitata nelle impostazioni (Nessuno). Seleziona un provider in Impostazioni → Plugin locali → Course Generator, oppure usa "⚡ Auto" locale.',
+            ];
+        }
         if (!self::is_llm_configured()) {
             return [
                 'ok' => false,
@@ -3506,9 +3526,9 @@ class local_coursegenerator_manager {
     private static function call_llm_prompt(string $systemprompt, string $userprompt): array {
         global $CFG, $USER;
 
-        $provider = (string)get_config('local_coursegenerator', 'llm_provider');
-        if ($provider === '') {
-            $provider = 'auto';
+        $provider = trim((string)get_config('local_coursegenerator', 'llm_provider'));
+        if ($provider === '' || $provider === 'none') {
+            return ['ok' => false, 'disabled' => true, 'error' => 'Generazione titoli tramite LLM disabilitata nelle impostazioni (Nessuno).'];
         }
         $apikey = trim((string)get_config('local_coursegenerator', 'llm_apikey'));
         $endpoint = trim((string)get_config('local_coursegenerator', 'llm_endpoint'));

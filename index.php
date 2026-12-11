@@ -241,14 +241,17 @@ if ($saveddraft !== null):
                     </div>
                     <div class="col-md-8 mb-2">
                         <label class="font-weight-bold" for="cg-target-course">Corso di destinazione *</label>
-                        <select id="cg-target-course" name="targetcourseid" class="form-control">
-                            <option value="0">-- Seleziona un corso esistente --</option>
-                            <?php foreach ($existingcourses as $ec): ?>
-                                <option value="<?php echo (int)$ec->id; ?>">
-                                    <?php echo s($ec->fullname . ' (' . $ec->shortname . ') [' . $ec->format . ']'); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+                        <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+                            <select id="cg-target-course" name="targetcourseid" class="form-control" style="flex: 1 1 260px; min-width: 0;">
+                                <option value="0">-- Seleziona un corso esistente --</option>
+                                <?php foreach ($existingcourses as $ec): ?>
+                                    <option value="<?php echo (int)$ec->id; ?>">
+                                        <?php echo s($ec->fullname . ' (' . $ec->shortname . ') [' . $ec->format . ']'); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <a href="#" id="cg-target-course-backup" target="_blank" rel="noopener" class="btn btn-warning text-nowrap disabled" aria-disabled="true" tabindex="-1" title="Seleziona prima un corso per aprire la procedura di backup di Moodle">Effettua backup del corso ↗</a>
+                        </div>
                         <small class="form-text text-muted" id="cg-target-course-info">Selezionando un corso vedrai qui sotto la sua struttura attuale (sezioni, moduli e attività già presenti).</small>
                     </div>
                 </div>
@@ -402,9 +405,11 @@ if ($saveddraft !== null):
 <script>
 (function() {
     const ajaxUrl = <?php echo json_encode((new moodle_url('/local/coursegenerator/ajax.php'))->out(false)); ?>;
+    const backupBaseUrl = <?php echo json_encode((new moodle_url('/backup/backup.php'))->out(false)); ?>;
     const settingsUrl = <?php echo json_encode($settingsurl->out(false)); ?>;
     const sesskey = <?php echo json_encode(sesskey()); ?>;
     const availableMods = <?php echo json_encode($availablemods); ?>;
+    const llmEnabled = <?php echo json_encode(local_coursegenerator_manager::is_llm_enabled()); ?>;
     const llmConfigured = <?php echo json_encode(local_coursegenerator_manager::is_llm_configured()); ?>;
     let selectedPlan = [];
     let currentDiscovery = null;
@@ -430,6 +435,7 @@ if ($saveddraft !== null):
     const createFields = document.getElementById('cg-create-fields');
     const updateFields = document.getElementById('cg-update-fields');
     const targetCourseSelect = document.getElementById('cg-target-course');
+    const targetCourseBackupBtn = document.getElementById('cg-target-course-backup');
     const courseFilterInput = document.getElementById('cg-course-filter');
     const targetCourseInfo = document.getElementById('cg-target-course-info');
     const existingCourseBox = document.getElementById('cg-existing-course-box');
@@ -511,6 +517,35 @@ if ($saveddraft !== null):
         });
     });
 
+    function updateTargetBackupBtn(courseId, explicitUrl) {
+        if (!targetCourseBackupBtn) return;
+        const cid = parseInt(courseId, 10) || 0;
+        if (cid > 0) {
+            const url = explicitUrl || (backupBaseUrl + (backupBaseUrl.indexOf('?') === -1 ? '?id=' : '&id=') + cid);
+            targetCourseBackupBtn.href = url;
+            targetCourseBackupBtn.classList.remove('disabled');
+            targetCourseBackupBtn.setAttribute('aria-disabled', 'false');
+            targetCourseBackupBtn.removeAttribute('tabindex');
+            targetCourseBackupBtn.title = 'Apri la procedura di backup di Moodle in una nuova scheda prima di modificare il corso';
+        } else {
+            targetCourseBackupBtn.href = '#';
+            targetCourseBackupBtn.classList.add('disabled');
+            targetCourseBackupBtn.setAttribute('aria-disabled', 'true');
+            targetCourseBackupBtn.setAttribute('tabindex', '-1');
+            targetCourseBackupBtn.title = 'Seleziona prima un corso per aprire la procedura di backup di Moodle';
+        }
+    }
+    if (targetCourseBackupBtn) {
+        targetCourseBackupBtn.addEventListener('click', function(e) {
+            if (this.getAttribute('aria-disabled') === 'true') {
+                e.preventDefault();
+            }
+        });
+    }
+    if (targetCourseSelect) {
+        updateTargetBackupBtn(targetCourseSelect.value);
+    }
+
     // Filter existing courses dropdown.
     if (courseFilterInput && targetCourseSelect) {
         const allOptions = Array.from(targetCourseSelect.options).map(o => ({ value: o.value, text: o.textContent }));
@@ -527,6 +562,9 @@ if ($saveddraft !== null):
                     targetCourseSelect.appendChild(o);
                 }
             });
+            if (targetCourseSelect.value !== cur) {
+                updateTargetBackupBtn(targetCourseSelect.value);
+            }
         });
     }
 
@@ -854,6 +892,7 @@ if ($saveddraft !== null):
             const cid = parseInt(this.value, 10) || 0;
             targetCourseStructure = null;
             activeUpdateTarget = null;
+            updateTargetBackupBtn(cid);
             updateActiveTargetBanner();
             if (cid <= 0) {
                 targetCourseInfo.textContent = 'Selezionando un corso vedrai qui sotto la sua struttura attuale (sezioni, moduli e attività già presenti).';
@@ -863,8 +902,12 @@ if ($saveddraft !== null):
             }
             targetCourseInfo.textContent = 'Caricamento struttura e contenuti del corso...';
             const resp = await fetchJson({ action: 'coursestructure', courseid: cid });
+            if ((parseInt(targetCourseSelect.value, 10) || 0) !== cid) {
+                return;
+            }
             if (resp.ok && resp.data) {
                 targetCourseStructure = resp.data;
+                updateTargetBackupBtn(resp.data.course.id, resp.data.course.backupurl);
                 targetCourseInfo.textContent = 'Caricate ' + resp.data.sections.length + ' sezioni dal corso "' + resp.data.course.fullname + '".';
             } else {
                 targetCourseInfo.textContent = resp.error || 'Impossibile caricare la struttura del corso.';
@@ -1716,7 +1759,9 @@ if ($saveddraft !== null):
             remBtn.onclick = function() { selectedPlan.splice(sIdx, 1); renderSelectedPlan(); };
 
             header.appendChild(bulkAutoBtn);
-            header.appendChild(bulkLlmBtn);
+            if (llmEnabled) {
+                header.appendChild(bulkLlmBtn);
+            }
             header.appendChild(upBtn);
             header.appendChild(downBtn);
             header.appendChild(remBtn);
@@ -1855,7 +1900,9 @@ if ($saveddraft !== null):
                     modHeader.appendChild(modLabel);
                     modHeader.appendChild(modInput);
                     modHeader.appendChild(modAutoBtn);
-                    modHeader.appendChild(modLlmBtn);
+                    if (llmEnabled) {
+                        modHeader.appendChild(modLlmBtn);
+                    }
 
                     if (isUpdate && targetCourseStructure && targetCourseStructure.sections) {
                         const modTargetSel = buildTargetDestinationSelect(

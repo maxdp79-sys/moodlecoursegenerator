@@ -89,6 +89,7 @@ if ($hassiteconfig) {
         ));
 
         $provideroptions = [
+            'none' => get_string('llm_provider_none', 'local_coursegenerator'),
             'auto' => 'Automatico (Plugin API o Moodle core_ai)',
             'core_ai' => 'Moodle AI subsystem (core_ai)',
             'openai' => 'OpenAI / Endpoint compatibile (OpenAI, Ollama, Groq, OpenRouter)',
@@ -99,7 +100,7 @@ if ($hassiteconfig) {
             'local_coursegenerator/llm_provider',
             get_string('llm_provider', 'local_coursegenerator'),
             get_string('llm_provider_desc', 'local_coursegenerator'),
-            'auto',
+            'none',
             $provideroptions
         ));
 
